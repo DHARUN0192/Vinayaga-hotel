@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vinayaga Hotel - Online Order</title><link rel="stylesheet" href="style.css"></head>
+<body style="padding-bottom:90px">
+<header><img src="logo.png" alt="Vinayaga Hotel"><h1>Vinayaga Hotel</h1><div>வீட்டுக்கே சாப்பாடு · Home delivery</div></header>
+<main>
+ <a class="btn full hide" id="call">📞 Call பண்ணி order பண்ணுங்க</a>
+ <a class="btn full green hide" id="wa">💬 WhatsApp</a>
+ <section id="shop">
+  <h2>Menu</h2><div id="menu">Loading...</div>
+  <form id="form" class="card">
+   <h2>உங்க விவரம் · Your details</h2>
+   <input id="cname" placeholder="பெயர் · Name" required maxlength="50">
+   <input id="phone" type="tel" inputmode="numeric" placeholder="Phone (10 digit)" pattern="[6-9][0-9]{9}" required maxlength="10">
+   <select id="village" required></select>
+   <select id="landmark" required></select>
+   <textarea id="address" placeholder="வீடு அடையாளம் · House details" maxlength="200"></textarea>
+   <select id="pay"><option>Cash</option><option>GPay</option></select>
+   <p id="summary"></p>
+   <button class="full" id="send">Order பண்ணு ✔</button>
+  </form>
+ </section>
+ <section id="track" class="card hide">
+  <h2>உங்க order: <span id="oid"></span></h2>
+  <div id="steps"></div>
+  <div id="codebox" class="hide"><p>Food வாங்கும் போது இந்த code சொல்லுங்க:</p><div class="code" id="code"></div></div>
+  <p id="msg"></p>
+  <button class="full" id="again">புது order · New order</button>
+ </section>
+</main>
+<div id="bar"><button class="full" id="go">🛒 <span id="total">₹0</span> · Order</button></div>
+<script src="config.js"></script>
+<script>
+const MIN_ORDER = 100;
+// DEMO data: API potta apuram Sheet la irundhu varum
+const DEMO = {
+  menu: [["Idli",15],["Dosa",20],["Parotta",20],["Chapathi",20],["Roast",40],["Onion Dosa",40],["Egg Dosa",30],["Egg Onion Dosa",50],["Egg Roast",55],["Kothu Parotta",100],["Leaf Parotta - Chicken",120],["Leaf Parotta - Kudal",120],["Omelette",20],["Egg Poriyal",20],["Kalaki",15],["Chicken",100],["Kudal",100]].map(([name,price]) => ({name,price,available:true})),
+  villages: [{name:"Village 1",charge:15,landmarks:["Bus stop","Koil"]},{name:"Village 2",charge:25,landmarks:["School","Ration kadai"]}]
+};
+const STEPS = [["New","📝 Order வந்துடுச்சு"],["Confirmed","👍 Confirm ஆயிடுச்சு"],["Cooking","🍳 Food ready ஆகுது"],["Out for delivery","🛵 வந்துட்டு இருக்கு · On the way"],["Delivered","✅ Delivered"]];
+const $ = id => document.getElementById(id), cart = {};
+const save = (k,v) => {try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
+const load = k => {try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const post = async body => (await fetch(API,{method:"POST",body:JSON.stringify(body)})).json();
+let data = DEMO, timer;
+if (PHONE) { $("call").href = "tel:" + PHONE; $("call").classList.remove("hide"); }
+if (WHATSAPP) { $("wa").href = "https://wa.me/" + WHATSAPP; $("wa").classList.remove("hide"); }
+const food = () => data.menu.reduce((s,m) => s + m.price*(cart[m.name]||0), 0);
+const village = () => data.villages.find(v => v.name === $("village").value);
+function totals(){
+  const f = food(), c = f && village() ? village().charge : 0;
+  $("total").textContent = "₹" + (f+c);
+  $("summary").textContent = `Food ₹${f} + Delivery ₹${c} = ₹${f+c}`;
+}
+function landmarks(){
+  $("landmark").replaceChildren(new Option("Landmark select பண்ணுங்க",""));
+  if (village()) [...village().landmarks, "வேற இடம் · Other"].forEach(l => $("landmark").add(new Option(l)));
+  totals();
+}
+function render(){
+  $("menu").replaceChildren(...data.menu.map(m => {
+    const d = document.createElement("div"); d.className = "card item" + (m.available ? "" : " off");
+    d.innerHTML = `<img class="food" alt=""><div class="grow"><b></b>₹${Number(m.price)}</div>` + (m.available ? `<div class="qty"><button type="button">−</button><span>0</span><button type="button">+</button></div>` : "<div>தீர்ந்துடுச்சு</div>");
+    d.querySelector("b").textContent = m.name;
+    const img = d.querySelector("img"); img.onerror = () => img.remove();
+    img.src = "food/" + m.name.toLowerCase().replace(/[^a-z0-9]+/g,"-") + ".jpg";
+    if (m.available) {
+      const [minus,plus] = d.querySelectorAll("button");
+      const set = n => {cart[m.name] = Math.max(0,Math.min(20,n)); d.querySelector("span").textContent = cart[m.name]; totals()};
+      minus.onclick = () => set((cart[m.name]||0)-1); plus.onclick = () => set((cart[m.name]||0)+1);
+    }
+    return d;
+  }));
+  $("village").replaceChildren(new Option("ஊர் select பண்ணுங்க · Village",""));
+  data.villages.forEach(v => $("village").add(new Option(`${v.name} - delivery ₹${v.charge}`, v.name)));
+  landmarks();
+}
+$("village").onchange = landmarks;
+$("go").onclick = () => $("form").scrollIntoView({behavior:"smooth"});
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (food() < MIN_ORDER) return alert(`Minimum order ₹${MIN_ORDER}`);
+  const order = {action:"order", name:$("cname").value, phone:$("phone").value, village:$("village").value, landmark:$("landmark").value, address:$("address").value, pay:$("pay").value, items:cart};
+  $("send").disabled = true;
+  try {
+    let id = "DEMO";
+    if (API) { const r = await post(order); if (!r.ok) throw new Error(r.error); id = r.id; }
+    const last = {id, phone:order.phone}; save("order",last); show(last);
+  } catch(err) { alert("Order போகல: " + err.message + "\nமறுபடி try பண்ணுங்க, இல்ல call பண்ணுங்க."); }
+  $("send").disabled = false;
+};
+function draw(r){
+  const at = STEPS.findIndex(s => s[0] === r.status);
+  $("steps").innerHTML = STEPS.map((s,i) => `<div class="step ${i<=at?"on":""}">${s[1]}</div>`).join("");
+  $("codebox").classList.toggle("hide", !r.code || r.status === "Delivered");
+  $("code").textContent = r.code || "";
+  $("msg").textContent = r.status === "Cancelled" ? "❌ Order cancel ஆயிடுச்சு. Hotel-க்கு call பண்ணுங்க." : API ? "Status தானா update ஆகும்." : "DEMO: order இன்னும் hotel-க்கு போகாது.";
+}
+function show(o){
+  $("shop").classList.add("hide"); $("bar").classList.add("hide"); $("track").classList.remove("hide");
+  $("oid").textContent = o.id; draw({status:"New"}); scrollTo(0,0);
+  if (!API) return;
+  const check = async () => { try { const r = await post({action:"status", id:o.id, phone:o.phone}); if (r.ok) draw(r); } catch(e){} };
+  check(); timer = setInterval(check, 30000);
+}
+$("again").onclick = () => {save("order"); location.reload()};
+(async () => {
+  if (API) try { const r = await (await fetch(API)).json(); if (r.ok) data = r; else throw 0; }
+  catch(e) { $("menu").textContent = "Menu load ஆகல. Page-a refresh பண்ணுங்க, இல்ல call பண்ணுங்க."; return; }
+  render();
+})();
+const old = load("order"); if (old) show(old);
+</script></body></html>

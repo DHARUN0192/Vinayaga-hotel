@@ -1,0 +1,14 @@
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f2f7fc;color:#14263f}
+header{background:linear-gradient(#0b1a30aa,#0b1a30dd),url(hotel.jpg) center/cover;color:#fff;text-align:center;padding:18px 12px}
+header img{width:130px}h1{margin:6px 0 0;font-size:24px}h2{font-size:18px}
+main{padding:12px;max-width:520px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px #0002}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px}.item b{display:block;font-size:17px}
+.item.off{opacity:.5}.food{width:60px;height:60px;border-radius:8px;object-fit:cover}.grow{flex:1}
+.qty{white-space:nowrap}.qty span{display:inline-block;min-width:28px;text-align:center;font-size:18px}
+button,.btn{font-size:17px;border:0;border-radius:10px;padding:12px 16px;background:#1d4e89;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+input,select,textarea{width:100%;font-size:17px;padding:12px;margin:6px 0;border:1px solid #c5d3e3;border-radius:10px;font-family:inherit}
+.full{width:100%;text-align:center;margin-bottom:8px}.green{background:#1f7a3a}
+#bar{position:fixed;bottom:0;left:0;right:0;padding:12px 12px 4px;background:#fff;box-shadow:0 -2px 8px #0002}
+.hide{display:none}.step{padding:10px;border-radius:8px;margin:6px 0;background:#eef1f5;color:#777}.step.on{background:#dff3e4;color:#145c2a;font-weight:700}
+.code{font-size:34px;font-weight:700;letter-spacing:8px;text-align:center}

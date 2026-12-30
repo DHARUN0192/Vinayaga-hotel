@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Delivery - Vinayaga Hotel</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+ <h1>🛵 Delivery</h1>
+ <form id="find" class="card">
+  <input id="pin" type="password" inputmode="numeric" placeholder="Delivery PIN" required>
+  <input id="id" placeholder="Order ID" required autocapitalize="characters">
+  <button class="full">Search</button>
+ </form>
+ <section id="box" class="card hide">
+  <div id="info" style="white-space:pre-line;font-size:18px"></div>
+  <p><a class="btn full green" id="call">📞 Customer-க்கு Call</a></p>
+  <form id="done">
+   <input id="code" inputmode="numeric" maxlength="4" placeholder="Customer code (4 digit)" required>
+   <select id="got" required><option value="">பணம் எப்படி வாங்கினீங்க?</option><option>Cash</option><option>GPay</option></select>
+   <button class="full">Delivered ✔</button>
+  </form>
+ </section>
+</main>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const post = async body => (await fetch(API,{method:"POST",body:JSON.stringify(body)})).json();
+let current;
+async function run(body){
+  if (!API) { alert("config.js-la API URL podunga"); return null; }
+  try { const r = await post(body); if (r.ok) return r; alert(r.error); }
+  catch(e) { alert("Network problem. மறுபடி try பண்ணுங்க."); }
+  return null;
+}
+$("find").onsubmit = async e => {
+  e.preventDefault(); $("box").classList.add("hide");
+  current = {pin:$("pin").value, id:$("id").value.trim().toUpperCase()};
+  const r = await run({action:"lookup", ...current});
+  if (!r) return;
+  $("info").textContent = `${r.name}\n${r.village} - ${r.landmark}\n${r.address}\n\n${r.items}\n\nவாங்க வேண்டியது: ₹${r.total}`;
+  $("call").href = "tel:" + r.phone; $("done").reset(); $("box").classList.remove("hide");
+};
+$("done").onsubmit = async e => {
+  e.preventDefault();
+  if (await run({action:"deliver", ...current, code:$("code").value, got:$("got").value})) {
+    alert("Delivered ✔"); $("box").classList.add("hide"); $("id").value = "";
+  }
+};
+</script></body></html>
